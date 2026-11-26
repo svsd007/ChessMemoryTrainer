@@ -1,5 +1,6 @@
 // import { getBuiltinModule } from "node:process";
 import { Piece, addPiece, board, createBoard, createStock, getBoard, setInteractionLocked, type PieceType} from "./board.js";
+import { getRandomPosition, type PieceCountFilter } from "./static-positions.js";
 
 
 createStock();
@@ -19,6 +20,7 @@ let countdownInterval: number | undefined;
 let correctboard = new Map<string, Piece>();
 let hintsRemaining = 0;
 let hintsAvailable = false;
+let positionRequest = 0;
 
 board.clear();
 setInteractionLocked(false);
@@ -31,10 +33,10 @@ checkButton?.addEventListener("click", () => {checkpos()});
 resetButton?.addEventListener("click", () => {resetPos()});
 hintButton?.addEventListener("click", () => {showHint()});
 
-async function loadRandomPosition() {
+async function loadRandomPosition(request: number) {
     const pieceCountFilter = getPieceCountFilter();
-    const response = await fetch(`http://localhost:3000/random-position?pieceCount=${pieceCountFilter}`);
-    const position = await response.json();
+    const position = await getRandomPosition(pieceCountFilter);
+    if (request !== positionRequest) return;
 
     board.clear();
 
@@ -100,6 +102,7 @@ function checkpos() {
 
 
 function resetPos() {
+    positionRequest++;
     clearTimers();
     setInteractionLocked(false);
     hintsAvailable = correctboard.size > 0;
@@ -117,6 +120,7 @@ function resetPos() {
 }
 
 async function startHideTimer() {
+    const request = ++positionRequest;
     const hideSeconds = getHideSeconds();
 
     clearTimers();
@@ -127,11 +131,13 @@ async function startHideTimer() {
     setTimerStatus("Loading position...");
 
     try {
-        await loadRandomPosition();
+        await loadRandomPosition(request);
+        if (request !== positionRequest) return;
     } catch (error) {
+        if (request !== positionRequest) return;
         console.error(error);
         setInteractionLocked(false);
-        setTimerStatus("Could not load a position. Make sure the server is running.");
+        setTimerStatus("Could not load saved positions. Please try again.");
         return;
     }
 
@@ -169,12 +175,13 @@ function getHideSeconds() {
     return hideSeconds;
 }
 
-function getPieceCountFilter() {
+function getPieceCountFilter(): PieceCountFilter {
     if (!(pieceCountFilterInput instanceof HTMLSelectElement)) {
         return "10-20";
     }
 
-    return encodeURIComponent(pieceCountFilterInput.value);
+    const filter = pieceCountFilterInput.value;
+    return filter === "under-10" || filter === "20-plus" ? filter : "10-20";
 }
 
 function setTimerStatus(message: string) {

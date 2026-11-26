@@ -223,9 +223,7 @@ export function createBoard() {
                 selectedPiece.draggable = !interactionLocked;
 
 
-                selectedPiece.src =
-                    `../backend1/assets/pieces-basic-svg/` +
-                    `${piece.type}-${piece.color}.svg`;
+                selectedPiece.src = pieceImageUrl(piece.type, piece.color);
 
 
                 // --------------------
@@ -359,9 +357,7 @@ function createStockPiece(
     image.draggable = !interactionLocked;
 
 
-    image.src =
-        `../backend1/assets/pieces-basic-svg/` +
-        `${pieceType}-${color}.svg`;
+    image.src = pieceImageUrl(pieceType, color);
 
 
     // --------------------
@@ -394,6 +390,10 @@ function createStockPiece(
     square.append(image);
 
     stock.append(square);
+}
+
+function pieceImageUrl(type: PieceType, color: PieceColor) {
+    return new URL(`../assets/pieces-basic-svg/${type}-${color}.svg`, import.meta.url).href;
 }
 
 function isOutsideBoard(clientX: number, clientY: number) {
